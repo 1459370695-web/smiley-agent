@@ -2,6 +2,8 @@
 
 Smiley Agent 是一个从零开发的本地终端 Agent。当前版本 **v0.4.0** 默认接入 DeepSeek。
 
+[图解工具调用循环](docs/architecture.md) · 跟随一次免邮修复，查看模型请求、本地执行、失败回传和最终答复。
+
 ## 自主检索
 
 构建后在目标项目中运行 `pnpm smiley "定位 Session.ask 的定义，给出文件和行号"`。从其他目录启动时使用编译后的 CLI 绝对路径。模型可按需使用 List、Glob、Grep 和 Read。Grep 按字面值匹配，区分大小写。当前目录为工作区，读取的片段会发送给所选模型。
