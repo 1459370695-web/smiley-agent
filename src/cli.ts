@@ -1,6 +1,10 @@
 #!/usr/bin/env node
 import { createRequire } from 'node:module'
 import { parseArgs } from 'node:util'
+import { Context } from './core/context.js'
+import { Log } from './core/log.js'
+import { Tools } from './tools/registry.js'
+import { lstat } from 'node:fs/promises'
 import { Session } from './core/session.js'
 import { demo } from './models/demo.js'
 
@@ -9,6 +13,8 @@ const { version } = createRequire(import.meta.url)('../package.json')
 async function main() {
   const { values, positionals } = parseArgs({
     options: {
+      'no-save': { type: 'boolean' },
+      resume: { type: 'boolean' },
       demo: { type: 'boolean' },
       help: { type: 'boolean', short: 'h' },
       version: { type: 'boolean', short: 'v' },
@@ -18,13 +24,24 @@ async function main() {
   if (values.version) return console.log(version)
   if (values.help) {
     console.log('Smiley Agent v' + version)
-    console.log('用法  smiley [--demo] [问题]')
+    console.log('用法  smiley [--demo] [--resume | --no-save] [问题]')
     console.log('不带问题进入交互模式。--demo 使用离线演示，不调用模型。')
+    console.log('--resume 恢复最近会话，--no-save 禁用磁盘历史。')
     console.log('默认使用 deepseek-flash，请在环境或 .env.local 中设置 DEEPSEEK_API_KEY。')
     return
   }
   const prompt = positionals.join(' ').trim()
-  const session = new Session(values.demo ? demo : (await import('./config.js')).configuredModel())
+  const model = values.demo ? demo : (await import('./config.js')).configuredModel()
+  const tools = new Tools()
+  const hasRules = await lstat('HARNESS.md').catch(error => {
+    if (error.code !== 'ENOENT') throw error
+  })
+  const rules = hasRules ? await tools.workspace.read('HARNESS.md') : ''
+  if (rules.length > 8000) throw Error('HARNESS.md 超过 8000 字符，请精简。')
+  const context = new Context(rules, Number(process.env.SMILEY_CONTEXT_BUDGET ?? 24000))
+  const log = values['no-save'] ? undefined : new Log(process.cwd(), model.name)
+  const session = new Session(model, tools, context, log)
+  if (values.resume) console.error(session.command('/resume'))
   if (prompt) {
     session.onTool = (call, result) => {
       if (result) console.error('[' + call.name + '] ' + (result.is_error ? '失败' : '完成'))

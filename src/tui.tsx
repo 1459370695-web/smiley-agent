@@ -29,7 +29,7 @@ function Chat({ session, version }: { session: Session; version: string }) {
   const active = useRef<AbortController | null>(null)
   const [lines, setLines] = useState<Line[]>([
     { label: '☺', color: 'yellow', text: 'Smiley Agent  v' + version + '  ·  ' + session.model.name },
-    { label: ' ', color: 'gray', text: '/clear 清空上下文   /exit 退出   Ctrl+C 中止回复' },
+    { label: ' ', color: 'gray', text: '/context  /compact  /sessions  /resume  /clear  /exit · Ctrl+C 中止' },
   ])
   function append(label: string, text: string, color: string) {
     setLines(old => [...old, { label, text, color }])
@@ -52,10 +52,17 @@ function Chat({ session, version }: { session: Session; version: string }) {
     const prompt = raw.trim()
     if (!prompt) return
     if (prompt === '/exit') return exit()
-    if (prompt === '/clear') {
-      session.clear()
-      append('↻', '已清空对话上下文。', 'gray')
-      return
+    if (prompt.startsWith('/')) {
+      try {
+        const result = session.command(prompt)
+        if (result) {
+          append('↻', result, 'gray')
+          return
+        }
+      } catch (error) {
+        append('!', error instanceof Error ? error.message : '命令失败', 'yellow')
+        return
+      }
     }
     const controller = new AbortController()
     session.onTool = (call, result) => {

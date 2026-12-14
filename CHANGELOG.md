@@ -1,5 +1,11 @@
 # Smiley Agent 迭代记录
 
+## v0.4.0 · 2026-12-15 · 上下文与本地会话
+
+- 支持 HARNESS.md、预算和工具输出去重、JSONL 历史、/context、/compact、/sessions、/resume、--resume、--no-save。
+- 14 项离线测试通过。实际终端验证手动压缩、重启恢复和禁用存储。DeepSeek 在临时工作区压缩两轮对话后重新加载历史，按项目规则为首轮代号添加了指定前缀。
+- 本地压缩是有损的首尾摘录，未实测 Claude。
+
 ## v0.3.0 · 2026-12-15 · 受控操作与验证
 
 - 增加交互确认、Write、Edit 和 macOS Shell。未提供自动批准模式。

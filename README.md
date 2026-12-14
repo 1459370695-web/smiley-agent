@@ -1,6 +1,6 @@
 # Smiley Agent
 
-Smiley Agent 是一个从零开发的本地终端 Agent。当前版本 **v0.3.0** 默认接入 DeepSeek。
+Smiley Agent 是一个从零开发的本地终端 Agent。当前版本 **v0.4.0** 默认接入 DeepSeek。
 
 ## 自主检索
 
@@ -13,6 +13,14 @@ Smiley Agent 是一个从零开发的本地终端 Agent。当前版本 **v0.3.0*
 在交互模式下可以要求“先跑 node check.cjs 复现问题，只改实现，再运行同一命令验证”。每次 Edit、Write 或 Shell 都会显示预览。按 y 仅允许这一次，n 或回车拒绝。单次提问始终只读。取消请求不会撤销已经执行的操作。
 
 Write 仅新建文件，Edit 只替换唯一匹配的原文。Shell 仅适用于带 sandbox-exec 的 macOS，使用精简的 PATH，不提供网络，限时 30 秒。获准的命令可修改或删除工作区文件，运行脚本前需了解其内容。沙箱限制写入和部分目录的读取，并非独立虚拟机。
+
+## 项目约定与会话
+
+在启动目录放置 UTF-8 的 `HARNESS.md`，写入项目的测试命令、代码风格等约定（最多 8000 字符）。启动时读取一次，随请求发给模型。规则不能直接批准工具操作。
+
+默认把已完成的用户问题和最终文本回复以明文 JSONL 保存在 `~/.smiley/sessions/`，按工作区真实路径和模型名隔离。中间工具输出不会独立持久化，最终答复可能包含源码。退出后用 `pnpm smiley --resume` 恢复最近一次会话。恢复后继续提问会创建新分支，不改写旧会话。使用 `pnpm smiley --no-save` 禁用历史读写。
+
+上下文输入预算默认约 24000 tokens，可通过进程环境变量 `SMILEY_CONTEXT_BUDGET` 调整，最低 4096。估算值不等于服务商计费量。超限会自动提取问答首尾，细节可能丢失。
 
 ## 快速开始
 
@@ -35,7 +43,7 @@ DEEPSEEK_API_KEY=
 SMILEY_MODEL=deepseek-flash
 ```
 
-默认通过 [DeepSeek Messages API](https://api-docs.deepseek.com/zh-cn/api/create-message/) 发送对话，关闭思考模式。模型名以 `deepseek-` 开头时只使用 DeepSeek 的密钥和地址。使用 Claude 时显式指定以 `claude-` 开头的模型名，并设置 `ANTHROPIC_API_KEY`。两者都通过 Messages 协议访问各自服务，网络请求包含当前问题及本会话已完成的对话。
+默认通过 [DeepSeek Messages API](https://api-docs.deepseek.com/zh-cn/api/create-message/) 发送对话，关闭思考模式。模型名以 `deepseek-` 开头时只使用 DeepSeek 的密钥和地址。使用 Claude 时显式指定以 `claude-` 开头的模型名，并设置 `ANTHROPIC_API_KEY`。两者都通过 Messages 协议访问各自服务，网络请求包含项目规则、已保留的上下文和当前问题，使用工具时还会传入相应结果。
 
 ```sh
 pnpm smiley
@@ -49,8 +57,12 @@ pnpm smiley --help
 | --- | --- |
 | Enter | 发送当前输入 |
 | Ctrl+C | 回复时取消本轮，空闲时退出 |
-| /clear | 清空后续请求使用的历史，保留屏幕上的旧消息 |
-| /exit | 退出并丢弃内存中的会话 |
+| /context | 查看当前会话 ID、估算用量、规则与摘要长度 |
+| /compact | 将较早的问答压缩为摘录，保留最近一轮 |
+| /sessions | 列出同一工作区与模型的最近 20 个会话 |
+| /resume 或 /resume ID前缀 | 恢复最近或指定会话的上下文 |
+| /clear | 开始空白会话，不删除旧记录 |
+| /exit | 退出客户端 |
 
 ## 开发与验证
 
