@@ -16,6 +16,26 @@ Smiley Agent 是一个本地终端 Agent。当前版本 **v0.4.1** 默认接入 
 
 [图解工具调用循环](docs/architecture.md) · 跟随一次免邮修复，查看模型请求、本地执行、失败回传和最终答复。
 
+## 源码项目
+
+`smiley-agent/` 是工作区中的独立项目，包含自己的 Git 仓库和开发配置。从上层工作区执行 `cd smiley-agent` 后再运行开发命令。源码与辅助材料分目录维护，独立运行时只需取出 `artifacts/smiley`。
+
+```text
+smiley-agent/
+├── src/                终端应用源码
+│   ├── cli.ts          命令行入口
+│   ├── tui.tsx         交互界面
+│   ├── core/           任务循环、上下文与会话
+│   ├── models/         模型适配
+│   └── tools/          本地工具与权限
+├── scripts/            构建和联调
+├── test/               测试
+├── docs/               文档和架构图
+├── package.json        项目配置与开发命令
+├── dist/               开发构建产物
+└── artifacts/smiley    独立版可执行文件
+```
+
 ## 自主检索
 
 构建后在目标项目中运行 `pnpm smiley "定位 Session.ask 的定义，给出文件和行号"`。从其他目录启动时使用编译后的 CLI 绝对路径。模型可按需使用 List、Glob、Grep 和 Read。Grep 按字面值匹配，区分大小写。当前目录为工作区，读取的片段会发送给所选模型。
