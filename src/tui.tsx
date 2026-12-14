@@ -1,12 +1,29 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Box, Static, Text, render, useApp, useInput } from 'ink'
 import TextInput from 'ink-text-input'
+import { addActions } from './tools/actions.js'
 import type { Session } from './core/session.js'
 
 type Line = { label: string; text: string; color: string }
 
 function Chat({ session, version }: { session: Session; version: string }) {
   const { exit } = useApp()
+  const [preview, setPreview] = useState('')
+  const decide = useRef<((ok: boolean) => void) | null>(null)
+  useEffect(() => {
+    addActions(session.tools, (description, signal) => new Promise(resolve => {
+      const cancel = () => decide.current?.(false)
+      decide.current = ok => {
+        signal.removeEventListener('abort', cancel)
+        decide.current = null
+        setPreview('')
+        resolve(ok)
+      }
+      signal.addEventListener('abort', cancel, { once: true })
+      setPreview(description.replace(/[\x00-\x09\x0b-\x1f\x7f-\x9f\u202a-\u202e\u2066-\u2069]/g,
+        s => JSON.stringify(s).slice(1, -1) === s ? '�' : JSON.stringify(s).slice(1, -1)))
+    }))
+  }, [session])
   const [input, setInput] = useState('')
   const [reply, setReply] = useState<string | null>(null)
   const active = useRef<AbortController | null>(null)
@@ -19,6 +36,11 @@ function Chat({ session, version }: { session: Session; version: string }) {
   }
 
   useInput((value, key) => {
+    if (decide.current && !key.ctrl) {
+      if (value === 'y') decide.current(true)
+      else if (key.return || key.escape || value === 'n') decide.current(false)
+      return
+    }
     if (!key.ctrl || !['c', 'd'].includes(value)) return
     if (active.current) active.current.abort()
     else exit()
@@ -52,7 +74,7 @@ function Chat({ session, version }: { session: Session; version: string }) {
     } catch (error) {
       const message = controller.signal.aborted ? '已取消。' :
         error instanceof Error ? error.message : '请求失败。'
-      append('!', message + '本轮未计入上下文。', 'yellow')
+      append('!', message + '本轮未计入上下文，已执行的操作不会回滚。', 'yellow')
     } finally {
       active.current = null
       setReply(null)
@@ -63,7 +85,10 @@ function Chat({ session, version }: { session: Session; version: string }) {
     <Static items={lines}>
       {(line, key) => <Text key={key}><Text color={line.color}>{line.label} </Text>{line.text}</Text>}
     </Static>
-    {reply === null
+    {preview ? <Box flexDirection="column">
+      <Text>{preview}</Text>
+      <Text color="yellow">仅允许这一次？ y 允许 · n 或回车拒绝</Text>
+    </Box> : reply === null
       ? <Box><Text color="cyan">❯ </Text><TextInput value={input} onChange={setInput} onSubmit={submit} /></Box>
       : <Text><Text color="green">● </Text>{reply || '等待回复…'}</Text>}
   </>
