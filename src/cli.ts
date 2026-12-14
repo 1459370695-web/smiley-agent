@@ -26,6 +26,9 @@ async function main() {
   const prompt = positionals.join(' ').trim()
   const session = new Session(values.demo ? demo : (await import('./config.js')).configuredModel())
   if (prompt) {
+    session.onTool = (call, result) => {
+      if (result) console.error('[' + call.name + '] ' + (result.is_error ? '失败' : '完成'))
+    }
     const controller = new AbortController()
     process.once('SIGINT', () => controller.abort())
     if (values.demo) console.error('Smiley Agent · ' + demo.name)

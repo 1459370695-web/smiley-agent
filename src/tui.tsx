@@ -36,6 +36,9 @@ function Chat({ session, version }: { session: Session; version: string }) {
       return
     }
     const controller = new AbortController()
+    session.onTool = (call, result) => {
+      if (result) append('↳', call.name + (result.is_error ? ' 失败' : ' 完成'), 'cyan')
+    }
     active.current = controller
     append('❯', prompt, 'cyan')
     setReply('')
