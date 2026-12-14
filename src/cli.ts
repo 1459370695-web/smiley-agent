@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { createRequire } from 'node:module'
+import { standalone, version } from './runtime.js'
 import { parseArgs } from 'node:util'
 import { Context } from './core/context.js'
 import { Log } from './core/log.js'
@@ -7,8 +7,6 @@ import { Tools } from './tools/registry.js'
 import { lstat } from 'node:fs/promises'
 import { Session } from './core/session.js'
 import { demo } from './models/demo.js'
-
-const { version } = createRequire(import.meta.url)('../package.json')
 
 async function main() {
   const { values, positionals } = parseArgs({
@@ -27,7 +25,8 @@ async function main() {
     console.log('用法  smiley [--demo] [--resume | --no-save] [问题]')
     console.log('不带问题进入交互模式。--demo 使用离线演示，不调用模型。')
     console.log('--resume 恢复最近会话，--no-save 禁用磁盘历史。')
-    console.log('默认使用 deepseek-flash，请在环境或 .env.local 中设置 DEEPSEEK_API_KEY。')
+    console.log('默认使用 deepseek-flash，可通过环境变量或 ~/.smiley/config.env 设置 DEEPSEEK_API_KEY。')
+    if (!standalone) console.log('开发版还支持 .env.local。')
     return
   }
   const prompt = positionals.join(' ').trim()

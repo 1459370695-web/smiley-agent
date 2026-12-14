@@ -29,7 +29,7 @@ function Chat({ session, version }: { session: Session; version: string }) {
   const active = useRef<AbortController | null>(null)
   const [lines, setLines] = useState<Line[]>([
     { label: '☺', color: 'yellow', text: 'Smiley Agent  v' + version + '  ·  ' + session.model.name },
-    { label: ' ', color: 'gray', text: '/context  /compact  /sessions  /resume  /clear  /exit · Ctrl+C 中止' },
+    { label: ' ', color: 'gray', text: '/help 查看命令 · Ctrl+C 中止或退出' },
   ])
   function append(label: string, text: string, color: string) {
     setLines(old => [...old, { label, text, color }])
@@ -52,6 +52,17 @@ function Chat({ session, version }: { session: Session; version: string }) {
     const prompt = raw.trim()
     if (!prompt) return
     if (prompt === '/exit') return exit()
+    if (prompt === '/help') {
+      append('?', [
+        '/context      上下文用量',
+        '/compact      压缩较早的对话',
+        '/sessions     查看历史会话',
+        '/resume [ID]  恢复最近或指定会话',
+        '/clear        开始新会话',
+        '/exit         退出',
+      ].join('\n'), 'gray')
+      return
+    }
     if (prompt.startsWith('/')) {
       try {
         const result = session.command(prompt)

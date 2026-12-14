@@ -1,6 +1,18 @@
 # Smiley Agent
 
-Smiley Agent 是一个从零开发的本地终端 Agent。当前版本 **v0.4.0** 默认接入 DeepSeek。
+Smiley Agent 是一个本地终端 Agent。当前版本 **v0.4.1** 默认接入 DeepSeek。
+
+## 独立运行
+
+独立版只有一个可执行文件 `smiley`，需要 Node.js 22.13 或更新版本，推荐 Node.js 24。无需安装 pnpm、TypeScript 或项目依赖。构建产物可复制到开发仓库外，保留可执行权限即可。以下示例假定文件位于 `~/Documents/smiley-agent/smiley`。
+
+```sh
+~/Documents/smiley-agent/smiley --demo --no-save
+```
+
+键入 `/help` 查看命令。正常使用时先在终端进入需要处理的项目，再运行 `~/Documents/smiley-agent/smiley`。工作区取决于启动时的目录，与可执行文件放在哪里无关。
+
+独立版通过环境变量或 `~/.smiley/config.env` 读取模型配置，环境变量优先。配置文件可使用下方的示例，建议权限为 0600。独立版不自动加载启动目录的 `.env.local`。会话记录单独保存在用户目录，`--no-save` 可关闭记录。
 
 [图解工具调用循环](docs/architecture.md) · 跟随一次免邮修复，查看模型请求、本地执行、失败回传和最终答复。
 
@@ -24,13 +36,14 @@ Write 仅新建文件，Edit 只替换唯一匹配的原文。Shell 仅适用于
 
 上下文输入预算默认约 24000 tokens，可通过进程环境变量 `SMILEY_CONTEXT_BUDGET` 调整，最低 4096。估算值不等于服务商计费量。超限会自动提取问答首尾，细节可能丢失。
 
-## 快速开始
+## 从源码开发
 
-开发环境使用 Node.js 24 和 pnpm 11。首次运行先构建项目。
+开发环境使用 Node.js 24 和 pnpm 11。首次运行先构建项目。开发版使用 `dist/`，单文件版由 `pnpm build:cli` 独立生成。
 
 ```sh
 pnpm install --frozen-lockfile
 pnpm build
+pnpm build:cli
 pnpm demo
 ```
 
@@ -38,7 +51,7 @@ pnpm demo
 
 ## 连接模型
 
-在启动命令所在目录创建 `.env.local`（可参考 [.env.example](.env.example)），填入自己的密钥。环境变量优先于文件配置。请勿将密钥写入源码或提交到 Git。
+开发版兼容原有的 `.env.local`，读取优先级为环境变量、启动目录的 `.env.local`、用户配置。请勿将密钥写入源码或提交到 Git。
 
 ```dotenv
 DEEPSEEK_API_KEY=
@@ -59,6 +72,7 @@ pnpm smiley --help
 | --- | --- |
 | Enter | 发送当前输入 |
 | Ctrl+C | 回复时取消本轮，空闲时退出 |
+| /help | 显示会话命令 |
 | /context | 查看当前会话 ID、估算用量、规则与摘要长度 |
 | /compact | 将较早的问答压缩为摘录，保留最近一轮 |
 | /sessions | 列出同一工作区与模型的最近 20 个会话 |
@@ -69,5 +83,7 @@ pnpm smiley --help
 ## 开发与验证
 
 - `pnpm test` 重新编译并运行离线测试，无需密钥。
+- `pnpm test:cli` 构建单文件版，将其复制到临时目录，验证演示、配置隔离和工具调用。
+- `pnpm build:cli` 生成 `artifacts/smiley`。只需复制这个文件，`scripts/`、`test/`、`docs/` 和整个开发环境都留在仓库。
 - `pnpm smoke:deepseek` 在构建后显式运行，会消耗 API 额度。发送两轮随机代号问答，检查流式文本和上下文，不输出密钥。
 - [架构与设计决策](docs/architecture.md) · [迭代计划](docs/roadmap.md) · [变更记录](CHANGELOG.md) · [协作约定](AGENTS.md)
