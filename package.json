@@ -1,0 +1,28 @@
+{
+  "name": "smiley-agent",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "bin": { "smiley": "dist/cli.js" },
+  "engines": { "node": ">=22" },
+  "packageManager": "pnpm@11.25.0",
+  "scripts": {
+    "build": "tsc && chmod +x dist/cli.js",
+    "start": "node dist/cli.js",
+    "smiley": "node dist/cli.js",
+    "smoke:deepseek": "node test/deepseek.live.mjs",
+    "demo": "node dist/cli.js --demo",
+    "test": "pnpm build && node --test test/*.test.mjs"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.20.0",
+    "ink": "^6.6.0",
+    "ink-text-input": "^6.0.0",
+    "react": "^19.2.0"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "@types/react": "^19.2.0",
+    "typescript": "~5.9.3"
+  }
+}
