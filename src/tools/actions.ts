@@ -5,18 +5,26 @@ import { z } from 'zod'
 import { maxBytes } from './workspace.js'
 import { shell } from './shell.js'
 import type { Tools } from './registry.js'
+import type { MemoryStore } from '../memory/store.js'
 
 export type Confirm = (preview: string, signal: AbortSignal) => Promise<boolean>
 const path = z.string().min(1).max(512)
 const text = z.string().max(16000)
 const mark = (prefix: string, s: string) => s.split('\n').map(line => prefix + line).join('\n')
 
-export function addActions(tools: Tools, confirm: Confirm) {
+export function addActions(tools: Tools, confirm: Confirm, memory?: MemoryStore) {
   const ws = tools.workspace
   async function approve(preview: string, signal: AbortSignal) {
     signal.throwIfAborted()
     if (!await confirm(preview, signal)) throw Error('用户已拒绝。不要再次尝试该操作。')
     signal.throwIfAborted()
+  }
+  if (memory) {
+    tools.add('Remember', '用户明确要求记住，或给出长期项目偏好时，提议保存一条简短的跨会话记忆。只提取用户表达的事实，不保存凭据、临时任务、工具输出或权限。',
+      z.strictObject({text: z.string().trim().min(1).max(1200)}), async ({text}, signal) => {
+        await approve('保存到当前项目的长期记忆\n' + text, signal)
+        return memory.save(text)
+      })
   }
   tools.add('Write', '在已有目录新建 UTF-8 文件，禁止覆盖', z.strictObject({path, content: text}),
     async ({path, content}, signal) => {

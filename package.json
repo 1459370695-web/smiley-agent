@@ -1,6 +1,6 @@
 {
   "name": "smiley-agent",
-  "version": "0.4.1",
+  "version": "0.5.0",
   "private": true,
   "type": "module",
   "bin": {
@@ -15,6 +15,8 @@
     "start": "node dist/cli.js",
     "smiley": "node dist/cli.js",
     "smoke:deepseek": "node scripts/deepseek.live.mjs",
+    "eval:memory": "pnpm build && node scripts/eval-memory.mjs",
+    "smoke:memory": "pnpm build && node scripts/memory.live.mjs",
     "build:cli": "tsc --noEmit && node scripts/build-cli.mjs",
     "test:cli": "pnpm build:cli && node --test test/standalone.e2e.mjs",
     "demo": "node dist/cli.js --demo",

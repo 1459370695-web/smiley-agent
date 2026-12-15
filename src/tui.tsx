@@ -22,7 +22,7 @@ function Chat({ session, version }: { session: Session; version: string }) {
       signal.addEventListener('abort', cancel, { once: true })
       setPreview(description.replace(/[\x00-\x09\x0b-\x1f\x7f-\x9f\u202a-\u202e\u2066-\u2069]/g,
         s => JSON.stringify(s).slice(1, -1) === s ? '�' : JSON.stringify(s).slice(1, -1)))
-    }))
+    }), session.memory)
   }, [session])
   const [input, setInput] = useState('')
   const [reply, setReply] = useState<string | null>(null)
@@ -54,7 +54,12 @@ function Chat({ session, version }: { session: Session; version: string }) {
     if (prompt === '/exit') return exit()
     if (prompt === '/help') {
       append('?', [
-        '/context      上下文用量',
+        '/context      上下文用量与上次引用的记忆 ID',
+        ...(session.memory ? [
+          '/remember 内容  保存项目记忆',
+          '/memory [词]    列表或搜索，输入完整 ID 查看原文',
+          '/forget ID      删除记忆，至少输入 4 位 ID',
+        ] : []),
         '/compact      压缩较早的对话',
         '/sessions     查看历史会话',
         '/resume [ID]  恢复最近或指定会话',
